@@ -3,6 +3,11 @@ import os
 
 MAX_WEIGHT = 280
 
+
+class NotPublished(Exception):
+    """The event exists but has no results/schedule published yet. Not an error:
+    run.py prints one line and exits 0 so scheduled runs stay green before a tournament."""
+
 TEMPLATES = [
     "{og} takes down {opp} {scores}!",
     "{og} is victorious against {opp}, {scores}!",
@@ -61,6 +66,8 @@ def evaluate(match, og_ids):
         return "skip", "unfinished", {}
     if a_og and b_og:
         return "skip", "og_vs_og", {}
+    if match.get("forfeit"):
+        return "skip", "possible_forfeit", {"why": "source marks it a forfeit"}
     og_is_a = a_og
     og_id = a_id if og_is_a else b_id
     if winner != og_id and winner in (a_id, b_id):
