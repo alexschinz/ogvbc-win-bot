@@ -25,7 +25,7 @@ def parse_args(argv=None):
                    help="AES event key or results URL")
     p.add_argument("--dry-run", action="store_true", help="force dry run")
     p.add_argument("--live", action="store_true", help="allow posting (also needs DRY_RUN=0 or false)")
-    p.add_argument("--whoami", action="store_true", help="print the connected Twitter handle and exit")
+    p.add_argument("--whoami", action="store_true", help="check the connected Twitter account is the expected one, then exit (never posts)")
     p.add_argument("--ignore-schedule", action="store_true")
     p.add_argument("--max-posts", type=int, default=4)
     p.add_argument("--max-age-hours", type=float, default=3.0)
@@ -49,11 +49,14 @@ def main(argv=None):
     args = parse_args(argv)
 
     if args.whoami:
+        # Read-only account check: asks Composio who the account is and fails
+        # unless it is the expected handle. Never posts.
         try:
-            print("Connected Twitter handle: @%s" % composio_twitter.whoami())
+            handle = composio_twitter.assert_expected_account()
+            print("Account check passed: connected as @%s" % handle)
             return 0
         except composio_twitter.ComposioError as exc:
-            print("whoami failed: %s" % exc)
+            print("Account check FAILED: %s" % exc)
             return 1
 
     if args.otto_event and args.aes_event:

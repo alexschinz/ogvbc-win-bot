@@ -16,6 +16,9 @@ on:
       aes_event_id:
         description: "AES event key or results URL (blank = repo variable AES_EVENT_ID)"
         default: ""
+      check_account:
+        description: "Only check which Twitter account Composio is connected to (true/false). Never posts."
+        default: "false"
 
 concurrency:
   group: tweet-wins
@@ -46,7 +49,9 @@ jobs:
 
       - name: Run bot
         run: |
-          if [ "$DRY_RUN" = "0" ]; then
+          if [ "${{ github.event.inputs.check_account }}" = "true" ]; then
+            python run.py --whoami
+          elif [ "$DRY_RUN" = "0" ]; then
             python run.py --live
           else
             python run.py
