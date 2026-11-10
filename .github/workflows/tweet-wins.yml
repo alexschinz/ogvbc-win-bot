@@ -13,6 +13,9 @@ on:
       otto_event_id:
         description: "OTTO event id (blank = repo variable OTTO_EVENT_ID)"
         default: ""
+      aes_event_id:
+        description: "AES event key or results URL (blank = repo variable AES_EVENT_ID)"
+        default: ""
 
 concurrency:
   group: tweet-wins
@@ -26,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       OTTO_EVENT_ID: ${{ github.event.inputs.otto_event_id || vars.OTTO_EVENT_ID }}
+      AES_EVENT_ID: ${{ github.event.inputs.aes_event_id || vars.AES_EVENT_ID }}
       COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
       COMPOSIO_TWITTER_ACCOUNT_ID: ${{ secrets.COMPOSIO_TWITTER_ACCOUNT_ID }}
       COMPOSIO_USER_ID: ${{ secrets.COMPOSIO_USER_ID }}

@@ -77,6 +77,11 @@ class Evaluate(unittest.TestCase):
         self.assertEqual(logic.evaluate(match(sets=[(25, 0), (25, 0)]), OG_IDS)[1], "possible_forfeit")
         self.assertEqual(logic.evaluate(match(sets=[(25, 20), None]), OG_IDS)[1], "possible_forfeit")
 
+    def test_source_marked_forfeit_skipped_even_with_normal_scores(self):
+        m = match(sets=[(25, 20), (25, 18)])
+        m["forfeit"] = True
+        self.assertEqual(logic.evaluate(m, OG_IDS)[1], "possible_forfeit")
+
     def test_inconsistent(self):
         m = match(sets=[(20, 25), (18, 25)], winner=OG1)
         self.assertEqual(logic.evaluate(m, OG_IDS)[1], "inconsistent")
