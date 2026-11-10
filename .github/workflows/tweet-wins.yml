@@ -1,0 +1,65 @@
+name: Tweet OGVBC wins
+
+on:
+  schedule:
+    # 7am-9pm Eastern in both EST (UTC-5) and EDT (UTC-4); run.py trims the rest.
+    - cron: "*/15 11-23 * * *"
+    - cron: "*/15 0-3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (true/false). Set false to post live."
+        default: "true"
+      otto_event_id:
+        description: "OTTO event id (blank = repo variable OTTO_EVENT_ID)"
+        default: ""
+
+concurrency:
+  group: tweet-wins
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tweet:
+    runs-on: ubuntu-latest
+    env:
+      OTTO_EVENT_ID: ${{ github.event.inputs.otto_event_id || vars.OTTO_EVENT_ID }}
+      COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
+      COMPOSIO_TWITTER_ACCOUNT_ID: ${{ secrets.COMPOSIO_TWITTER_ACCOUNT_ID }}
+      COMPOSIO_USER_ID: ${{ secrets.COMPOSIO_USER_ID }}
+      EXPECTED_TWITTER_HANDLE: ogvbc1989
+      # Live only when repo variable LIVE_ENABLED is 'true' AND the run is either
+      # scheduled or a manual run with dry_run set to 'false'. Everything else is a dry run.
+      DRY_RUN: ${{ (vars.LIVE_ENABLED == 'true' && (github.event_name == 'schedule' || github.event.inputs.dry_run == 'false')) && '0' || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run bot
+        run: |
+          if [ "$DRY_RUN" = "0" ]; then
+            python run.py --live
+          else
+            python run.py
+          fi
+
+      - name: Commit state
+        # always(): if a post errors after others succeeded, the record of the
+        # successful posts must still be saved or the next run double-posts.
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/posted.json
+          if git diff --cached --quiet; then
+            echo "No state changes."
+          else
+            git commit -m "Update posted matches [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi

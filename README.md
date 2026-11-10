@@ -1,2 +1,56 @@
-# ogvbc-win-bot
-Tweets Orlando Gold VBC tournament wins from OTTO Event results to @ogvbc1989
+# OGVBC win tweeter
+
+Checks OTTO Event results every 15 minutes during a tournament. When an Orlando Gold team wins, it tweets the result from @ogvbc1989 through Composio. Example: "OG 18 Black takes down Ocean Bay 18 Quiksilver 26-24, 26-24!"
+
+The script uses only the Python standard library, so there's nothing to install.
+
+## How it works
+
+1. `dashboard-api.use1.ottoevent.ai/public/events/{ottoId}` turns the OTTO event number (the one in the ottoevent.ai URL) into the internal results key, the event days and the timezone.
+2. The public GraphQL API at `events.ottoevent.ai/api/esw/graphql` lists the teams. OG teams are the ones in the "Orlando Gold..." club or with "OGOLD" in their team code. That rule also catches teams like OG JAX 18 Black, but not Golden Bulls or Orlando Zone.
+3. Matches are pulled with one call per event day. A match only counts as a win if all of these are true:
+   - It's finished.
+   - The OG team is the listed winner.
+   - The set scores agree with that.
+   - It isn't OG vs OG.
+   - It doesn't look like a forfeit (the loser scored 0 in every set).
+4. Scores are flipped so OG's come first. The wording rotates through 8 classy templates and is checked against Twitter's 280 limit.
+5. `state/posted.json` records every match it handles, so nothing posts twice. GitHub Actions commits that file back to the repo after each run.
+
+## Safety rails
+
+- Dry run is the default. Posting only happens when both of these are true: `--live` is passed, and `DRY_RUN` is set to `0` or `false`. In GitHub that also needs the repo variable `LIVE_ENABLED=true`.
+- The Twitter account comes only from `COMPOSIO_TWITTER_ACCOUNT_ID`. The script never falls back to Composio's default Twitter account, whichever account that happens to be.
+- Before the first post of every run, it asks Composio who the connected account is. If the answer isn't @ogvbc1989 it stops, and it always refuses @ADSstrategies.
+- A run posts at most 4 tweets. Wins more than 3 hours old are recorded and skipped rather than posted, so restarting after downtime or pointing the bot at an old event never floods the feed.
+- Every tweet is written to state before it's sent. If a post fails partway, the next run retries with the exact same text, so Twitter rejects it as a duplicate instead of posting it twice.
+- Tournament-hours gate: it only runs on event days, 7:00 to 10:59 PM in the event's timezone. Use `--ignore-schedule` to override.
+
+## Commands
+
+```bash
+python3 run.py --otto-event 26470 --ignore-schedule --verbose   # dry run, prints tweets
+COMPOSIO_API_KEY=... COMPOSIO_TWITTER_ACCOUNT_ID=... python3 run.py --whoami   # confirm the account
+python3 -m unittest discover -s tests -v
+```
+
+## GitHub Actions setup (one time)
+
+1. Create a **private** GitHub repo and push this folder to it.
+2. Under Settings, Secrets and variables, Actions, add these **secrets**:
+   - `COMPOSIO_API_KEY`: from dashboard.composio.dev, Settings, API Keys.
+   - `COMPOSIO_TWITTER_ACCOUNT_ID`: the connected account id for @ogvbc1989. In the Composio dashboard, open Connected Accounts, then Twitter, and copy the id on the ogvbc1989 row. As of 2026-11-09 the working connection is `twitter_iguana-itea` (through the OG X app in the Tournament Updates pay-per-use project; the old `twitter_shop-streng` connection is dead); the REST id may look like `ca_...`. Run `--whoami` locally to confirm it prints `@ogvbc1989`.
+   - `COMPOSIO_USER_ID`: only needed if Composio asks for it. It's the user id that owns the connection.
+3. Add these **variables**:
+   - `OTTO_EVENT_ID` = `270189` (2026 Fall Classic)
+   - `LIVE_ENABLED` = `false` for now.
+4. Under Actions, Tweet OGVBC wins, choose Run workflow with dry_run = true and check the log.
+5. When you're ready, set `LIVE_ENABLED` to `true`. From then on the scheduled runs post.
+
+GitHub's cron fires every 15 minutes in UTC across 7 AM to 11 PM Eastern, and the script trims anything outside tournament hours. Scheduled runs can lag 5 to 15 minutes when GitHub is busy, which is fine here.
+
+## Pointing it at a new tournament
+
+Open the event on ottoevent.ai and take the number from the URL, e.g. `ottoevent.ai/event/270189`. Then set the repo variable `OTTO_EVENT_ID` to that number. That's it: dates, timezone and teams all come from the event. For a one-off, use Run workflow and fill in `otto_event_id`. Set `LIVE_ENABLED` back to `false` between tournaments if you want to be extra careful. Outside event days it does nothing anyway.
+
+AES (Advanced Event Systems) tournaments use a different API. `ogbot/aes.py` is a stub with notes, and it needs a small adapter that outputs the same match shape before AES events work.
