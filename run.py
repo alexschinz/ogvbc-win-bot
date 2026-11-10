@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tweet OGVBC match wins from OTTO Event results.
+"""Tweet OGVBC match wins from OTTO Event or Advanced Event Systems (AES) results.
 
 Dry run is the default. Live posting needs BOTH the --live flag and the env
 var DRY_RUN set to exactly "0" or "false". Zoneinfo needs tz data; GitHub
@@ -11,7 +11,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-from ogbot import composio_twitter, logic, otto, store
+from ogbot import aes, composio_twitter, logic, otto, store
 
 
 def env_truthy(val):
@@ -20,7 +20,9 @@ def env_truthy(val):
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--otto-event", default=os.environ.get("OTTO_EVENT_ID"))
+    p.add_argument("--otto-event", default=os.environ.get("OTTO_EVENT_ID") or None)
+    p.add_argument("--aes-event", default=os.environ.get("AES_EVENT_ID") or None,
+                   help="AES event key or results URL")
     p.add_argument("--dry-run", action="store_true", help="force dry run")
     p.add_argument("--live", action="store_true", help="allow posting (also needs DRY_RUN=0 or false)")
     p.add_argument("--whoami", action="store_true", help="print the connected Twitter handle and exit")
@@ -54,17 +56,30 @@ def main(argv=None):
             print("whoami failed: %s" % exc)
             return 1
 
-    if not args.otto_event:
-        print("No event given. Use --otto-event or set OTTO_EVENT_ID.")
+    if args.otto_event and args.aes_event:
+        print("Both an OTTO event and an AES event are set. Give exactly one "
+              "(--otto-event / OTTO_EVENT_ID or --aes-event / AES_EVENT_ID); clear the other.")
+        return 2
+    if not (args.otto_event or args.aes_event):
+        print("No event given. Use --otto-event or --aes-event, or set OTTO_EVENT_ID or AES_EVENT_ID.")
         return 2
 
     live = is_live(args)
-    event = otto.get_event(args.otto_event)
+    if args.aes_event:
+        adapter, event_arg = aes, args.aes_event
+    else:
+        adapter, event_arg = otto, args.otto_event
+    try:
+        event = adapter.get_event(event_arg)
+    except logic.NotPublished as exc:
+        print("%s: results not published on %s yet; nothing to do." % (
+            exc, "AES" if args.aes_event else "OTTO"))
+        return 0
     tz = ZoneInfo(event["timezone"])
     now = dt.datetime.now(dt.timezone.utc)
 
-    print("Event: %s (otto %s, esw %s) days=%s tz=%s" % (
-        event["name"], event["otto_id"], event["esw_id"], ",".join(event["days"]), event["timezone"]))
+    print("Event: %s (%s) days=%s tz=%s" % (
+        event["name"], event["label"], ",".join(event["days"]), event["timezone"]))
     print("Mode: %s" % ("LIVE" if live else "DRY RUN"))
 
     if not args.ignore_schedule:
@@ -73,14 +88,14 @@ def main(argv=None):
             print("Outside tournament hours (%s local); nothing to do." % local.strftime("%Y-%m-%d %H:%M %Z"))
             return 0
 
-    teams = otto.get_teams(event["esw_id"])
+    teams = adapter.get_teams(event)
     og_ids = {tid for tid, t in teams.items()
               if logic.is_og_team(t["club_name"], t["team_name"], t["team_code"])}
     print("OG teams (%d):" % len(og_ids))
     for tid in sorted(og_ids, key=lambda i: teams[i]["team_name"]):
         print("  %s  %s  [%s]" % (tid, teams[tid]["team_name"], teams[tid]["division_name"]))
 
-    matches = otto.get_matches(event, teams)
+    matches = adapter.get_matches(event, teams)
     print("Matches fetched: %d" % len(matches))
 
     skips = {}

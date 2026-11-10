@@ -18,6 +18,8 @@ import time
 import urllib.error
 import urllib.request
 
+from .logic import NotPublished
+
 DASHBOARD_URL = "https://dashboard-api.use1.ottoevent.ai/public/events/{}"
 GRAPHQL_URL = "https://events.ottoevent.ai/api/esw/graphql"
 USER_AGENT = "Mozilla/5.0 (compatible; OGVBC-results-bot)"
@@ -82,11 +84,18 @@ def gql(query, variables):
 
 
 def get_event(otto_id):
-    """Return {otto_id, esw_id, name, timezone, days, date_start, date_end}."""
+    """Return {key, label, otto_id, esw_id, name, timezone, days, date_start, date_end}.
+
+    key is the ESW id (what state keys use); label is the printable description."""
     data = _get(DASHBOARD_URL.format(otto_id))["data"]
-    esw = data["eswId"]
+    esw = data.get("eswId")
+    if not esw:
+        # Event page exists but results aren't published yet (eswId is null).
+        raise NotPublished(data.get("longName") or "OTTO event %s" % otto_id)
     days = gql(DAYS_QUERY, {"esw": esw})["event"]["days"] or []
     return {
+        "key": esw,
+        "label": "otto %s, esw %s" % (otto_id, esw),
         "otto_id": str(otto_id),
         "esw_id": esw,
         "name": data.get("longName") or "",
@@ -97,8 +106,9 @@ def get_event(otto_id):
     }
 
 
-def get_teams(esw_id):
+def get_teams(event):
     """Return {team_id: {team_id, team_name, team_code, club_name, division_name}}."""
+    esw_id = event["esw_id"]
     teams = {}
     page = 1
     while True:
