@@ -6,6 +6,12 @@
       "text": "OG 18 Black is victorious against Ultimate B 18 Gold, 29-27, 25-21!",
       "tweet_id": "2124195496918974857"
     },
+    "311d56922:2301d0d8-c9d9-457d-95e6-d5bc554379f5": {
+      "at": "2026-11-21T22:54:27+00:00",
+      "status": "posted",
+      "text": "W for OG 17 Black over MVC 17 Elite, 25-15, 25-23! Proud of these guys.",
+      "tweet_id": "2124275274216812732"
+    },
     "311d56922:4b025735-e1a8-4bb0-b35e-566bb293e19f": {
       "at": "2026-11-21T17:40:51+00:00",
       "status": "posted",
@@ -24,6 +30,18 @@
       "text": "Another one for OG 18 Black: a 21-25, 25-11, 15-11 win over WAVE 18-Darrell.",
       "tweet_id": "2124196306776121779"
     },
+    "311d56922:78c5fa5e-7101-4080-ad83-4089307ac5dc": {
+      "at": "2026-11-21T22:54:22+00:00",
+      "status": "skipped_stale",
+      "text": null,
+      "tweet_id": null
+    },
+    "311d56922:7cf515f3-02d0-44de-9407-0cdf4fc5925c": {
+      "at": "2026-11-21T22:54:26+00:00",
+      "status": "posted",
+      "text": "OG 17 Gold comes out on top against Aspire 17 Falcon 23-25, 25-18, 19-17!",
+      "tweet_id": "2124275270471274986"
+    },
     "311d56922:958d6e41-c22d-4775-a1f7-4a05b626913f": {
       "at": "2026-11-21T17:40:51+00:00",
       "status": "posted",
@@ -35,7 +53,13 @@
       "status": "posted",
       "text": "Big win for OG 18 White! They beat Academy 18E Black 25-11, 25-22.",
       "tweet_id": "2124195924419207460"
+    },
+    "311d56922:ff74ed09-6898-4a6e-8909-d21a2b3aed20": {
+      "at": "2026-11-21T22:54:22+00:00",
+      "status": "skipped_stale",
+      "text": null,
+      "tweet_id": null
     }
   },
-  "template_counter": 6
+  "template_counter": 8
 }
