@@ -42,11 +42,23 @@
       "text": "OG 17 Gold comes out on top against Aspire 17 Falcon 23-25, 25-18, 19-17!",
       "tweet_id": "2124275270471274986"
     },
+    "311d56922:812aad48-76c0-450c-8c73-4927eb76871f": {
+      "at": "2026-11-22T02:54:18+00:00",
+      "status": "skipped_stale",
+      "text": null,
+      "tweet_id": null
+    },
     "311d56922:958d6e41-c22d-4775-a1f7-4a05b626913f": {
       "at": "2026-11-21T17:40:51+00:00",
       "status": "posted",
       "text": "OG JAX 18 Black wins against Pipeline 18-1 25-15, 25-23!",
       "tweet_id": "2124195688003043435"
+    },
+    "311d56922:e26b334f-6ee7-40e6-9d83-91bc84c45686": {
+      "at": "2026-11-22T02:54:21+00:00",
+      "status": "posted",
+      "text": "OG 14 Black takes down Tsunami Cobb Boys 14-1 25-8, 25-14!",
+      "tweet_id": "2124335647775137894"
     },
     "311d56922:fe721678-4a09-4f23-9ad7-fcfbd7a02e7b": {
       "at": "2026-11-21T17:40:51+00:00",
@@ -61,5 +73,5 @@
       "tweet_id": null
     }
   },
-  "template_counter": 8
+  "template_counter": 9
 }
