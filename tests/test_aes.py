@@ -202,6 +202,34 @@ class GetEvent(unittest.TestCase):
         self.assertEqual(aes.STATE_TZ["CA"], "America/Los_Angeles")
 
 
+class LandingNumber(unittest.TestCase):
+    def test_recognizes_numbers_and_event_urls(self):
+        self.assertEqual(aes._landing_id("45303"), 45303)
+        self.assertEqual(aes._landing_id("https://www.advancedeventsystems.com/events/45303"), 45303)
+        self.assertIsNone(aes._landing_id("PTAwMDAwNDUwMzI90"))
+        self.assertIsNone(aes._landing_id("https://results.advancedeventsystems.com/event/PTAwMDAwNDUwMzI90"))
+
+    def test_schedule_not_posted_is_not_published(self):
+        reply = {"value": [{"eventId": 45303, "name": "2026 Boys Winter Invitational", "eventSchedulerKey": None}]}
+        with mock.patch.object(aes, "_get", return_value=reply):
+            with self.assertRaises(logic.NotPublished) as cm:
+                aes.get_event("45303")
+        self.assertEqual(str(cm.exception), "2026 Boys Winter Invitational")
+
+    def test_number_resolves_to_key(self):
+        def fake_get(url):
+            if "landing/events" in url and "eventId" in url:
+                return {"value": [{"eventId": 1, "name": "X", "eventSchedulerKey": "KEY"}]}
+            if url.endswith("/api/event/KEY"):
+                return {"Key": "KEY", "Name": "Test Open"}
+            if url.endswith("/api/event/KEY/utilizeddates"):
+                return [{"DateTime": "2026-07-03T00:00:00"}]
+            return {"value": [{"address": {"state": {"abbreviation": "FL"}}}]}
+        with mock.patch.object(aes, "_get", fake_get):
+            ev = aes.get_event("1")
+        self.assertEqual(ev["aes_key"], "KEY")
+
+
 class OttoNotPublished(unittest.TestCase):
     def test_null_esw_id(self):
         reply = {"data": {"eswId": None, "longName": "2026 JVA The Reckoning", "schedulePublished": False}}

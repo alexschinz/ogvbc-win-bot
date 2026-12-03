@@ -136,13 +136,37 @@ def _guess_timezone(key):
         return DEFAULT_TZ
 
 
+def _landing_id(value):
+    """An AES event *number*, the one on advancedeventsystems.com/events/<number>,
+    given bare or as that URL. None if the value isn't one."""
+    text = (value or "").strip()
+    if re.fullmatch(r"\d+", text):
+        return int(text)
+    m = re.search(r"advancedeventsystems\.com/events/(\d+)", text)
+    return int(m.group(1)) if m else None
+
+
+def _key_from_landing_id(event_id):
+    """Look up the results key for an AES event number. Until AES posts the
+    schedule the key is empty, which counts as not published yet."""
+    q = urllib.parse.urlencode({"$filter": "eventId eq %d" % event_id})
+    items = (_get(LANDING_URL + "?" + q) or {}).get("value") or []
+    if not items:
+        raise logic.NotPublished("AES event %s" % event_id)
+    key = items[0].get("eventSchedulerKey")
+    if not key:
+        raise logic.NotPublished(items[0].get("name") or "AES event %s" % event_id)
+    return key
+
+
 def get_event(key_or_url):
     """Return {key, aes_key, label, name, timezone, days, date_start, date_end}.
 
     event["key"] is "aes:<key>" (used for state keys); event["aes_key"] is the bare key
     used in AES URLs. Timezone is guessed from the venue state, default America/New_York.
     """
-    key = parse_key(key_or_url)
+    landing = _landing_id(key_or_url)
+    key = _key_from_landing_id(landing) if landing is not None else parse_key(key_or_url)
     try:
         data = _get("%s/api/event/%s" % (RESULTS, key))
     except AesNotFound:
