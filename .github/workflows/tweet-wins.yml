@@ -1,10 +1,15 @@
 name: Tweet OGVBC wins
 
+# How this stays running during a tournament:
+# GitHub's own schedule below is unreliable (on small repos it can fire only a few
+# times a day), so it is only a starter. Once any run starts inside the tournament
+# window (6 PM the evening before day 1 through 11 PM on the last day), that run
+# checks results every 15 minutes itself and, before GitHub's 6-hour job limit,
+# hands off to a fresh run. Outside the window a run checks once and exits.
+
 on:
   schedule:
-    # 7am-9pm Eastern in both EST (UTC-5) and EDT (UTC-4); run.py trims the rest.
-    - cron: "*/15 11-23 * * *"
-    - cron: "*/15 0-3 * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -19,6 +24,9 @@ on:
       check_account:
         description: "Only check which Twitter account Composio is connected to (true/false). Never posts."
         default: "false"
+      test_handoff:
+        description: "Test only: run once as a dry run, then hand off to one more dry run. Never posts."
+        default: "false"
 
 concurrency:
   group: tweet-wins
@@ -26,10 +34,12 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   tweet:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     env:
       OTTO_EVENT_ID: ${{ github.event.inputs.otto_event_id || vars.OTTO_EVENT_ID }}
       AES_EVENT_ID: ${{ github.event.inputs.aes_event_id || vars.AES_EVENT_ID }}
@@ -37,6 +47,7 @@ jobs:
       COMPOSIO_TWITTER_ACCOUNT_ID: ${{ secrets.COMPOSIO_TWITTER_ACCOUNT_ID }}
       COMPOSIO_USER_ID: ${{ secrets.COMPOSIO_USER_ID }}
       EXPECTED_TWITTER_HANDLE: ogvbc1989
+      GH_TOKEN: ${{ github.token }}
       # Live only when repo variable LIVE_ENABLED is 'true' AND the run is either
       # scheduled or a manual run with dry_run set to 'false'. Everything else is a dry run.
       DRY_RUN: ${{ (vars.LIVE_ENABLED == 'true' && (github.event_name == 'schedule' || github.event.inputs.dry_run == 'false')) && '0' || '1' }}
@@ -49,26 +60,55 @@ jobs:
 
       - name: Run bot
         run: |
-          if [ "${{ github.event.inputs.check_account }}" = "true" ]; then
-            python run.py --whoami
-          elif [ "$DRY_RUN" = "0" ]; then
-            python run.py --live
-          else
-            python run.py
-          fi
-
-      - name: Commit state
-        # always(): if a post errors after others succeeded, the record of the
-        # successful posts must still be saved or the next run double-posts.
-        if: always()
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/posted.json
-          if git diff --cached --quiet; then
-            echo "No state changes."
-          else
-            git commit -m "Update posted matches [skip ci]"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push
+
+          sync_state() {
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" || echo "could not pull latest state"
+          }
+          save_state() {
+            git add state/posted.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Update posted matches [skip ci]"
+              # Saved after every round, so a later crash can never cause a repeat post.
+              for i in 1 2 3; do
+                if git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q; then return 0; fi
+                sleep 5
+              done
+              echo "WARNING: could not save state to GitHub"
+            fi
+          }
+
+          if [ "${{ github.event.inputs.check_account }}" = "true" ]; then
+            python run.py --whoami
+            exit $?
           fi
+
+          if [ "${{ github.event.inputs.test_handoff }}" = "true" ]; then
+            python run.py
+            echo "Handoff test: starting one more dry run."
+            gh workflow run tweet-wins.yml --ref "${GITHUB_REF_NAME}" -f dry_run=true
+            exit 0
+          fi
+
+          if [ "$DRY_RUN" != "0" ]; then
+            python run.py
+            exit $?
+          fi
+
+          deadline=$((SECONDS + 19800))   # 5.5 hours, under GitHub's 6-hour job limit
+          while true; do
+            sync_state
+            python run.py --live || echo "Run reported errors; continuing."
+            save_state
+            if ! python run.py --chain-status; then
+              echo "Outside the tournament window; stopping."
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Handing off to a fresh run."
+              gh workflow run tweet-wins.yml --ref "${GITHUB_REF_NAME}" -f dry_run=false
+              exit 0
+            fi
+            sleep 840
+          done

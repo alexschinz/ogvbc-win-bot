@@ -24,7 +24,7 @@ The script uses only the Python standard library, so there's nothing to install.
 - Before the first post of every run, it asks Composio who the connected account is. If the answer isn't @ogvbc1989 it stops, and it always refuses @ADSstrategies.
 - A run posts at most 4 tweets. Wins more than 3 hours old are recorded and skipped rather than posted, so restarting after downtime or pointing the bot at an old event never floods the feed.
 - Every tweet is written to state before it's sent. If a post fails partway, the next run retries with the exact same text, so Twitter rejects it as a duplicate instead of posting it twice.
-- Tournament-hours gate: it only runs on event days, 7:00 to 10:59 PM in the event's timezone. Use `--ignore-schedule` to override.
+- Tournament-hours gate: it only posts on event days, 7:00 to 10:59 PM in the event's timezone. Use `--ignore-schedule` to override.
 
 ## Commands
 
@@ -48,7 +48,7 @@ python3 -m unittest discover -s tests -v
 4. Under Actions, Tweet OGVBC wins, choose Run workflow with dry_run = true and check the log.
 5. When you're ready, set `LIVE_ENABLED` to `true`. From then on the scheduled runs post.
 
-GitHub's cron fires every 15 minutes in UTC across 7 AM to 11 PM Eastern, and the script trims anything outside tournament hours. Scheduled runs can lag 5 to 15 minutes when GitHub is busy, which is fine here.
+GitHub's own schedule is unreliable on small repos (during The Reckoning it fired only a few times a day), so it is just a starter. Once any run starts inside the tournament window, from 6 PM the evening before day 1 through 11 PM on the last day, that run checks results every 15 minutes by itself and hands off to a fresh run before GitHub's 6-hour job limit. Outside the window a run checks once and exits. This only costs nothing because the repo is public (public repos get unlimited Actions minutes). Secrets stay private either way.
 
 ## Advanced Event Systems (AES) tournaments
 
