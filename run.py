@@ -27,7 +27,7 @@ def parse_args(argv=None):
     p.add_argument("--live", action="store_true", help="allow posting (also needs DRY_RUN=0 or false)")
     p.add_argument("--whoami", action="store_true", help="check the connected Twitter account is the expected one, then exit (never posts)")
     p.add_argument("--chain-status", action="store_true",
-                   help="exit 0 if the tournament window is open (6 PM the night before day 1 through 11 PM on the last day), else 1")
+                   help="exit 0 if the tournament window is open (9 AM the day before day 1 through 11 PM on the last day), else 1")
     p.add_argument("--ignore-schedule", action="store_true")
     p.add_argument("--max-posts", type=int, default=4)
     p.add_argument("--max-age-hours", type=float, default=3.0)
@@ -48,7 +48,7 @@ def in_tournament_hours(event, now_utc):
 
 
 def chain_window(event, now_utc):
-    """Is the bot's keep-running window open? From 6 PM local the evening before
+    """Is the bot's keep-running window open? From 9 AM local the day before
     the first event day until 11 PM local on the last event day."""
     tz = ZoneInfo(event["timezone"])
     local = now_utc.astimezone(tz)
@@ -57,7 +57,7 @@ def chain_window(event, now_utc):
         return False, local
     first = dt.date.fromisoformat(days[0])
     last = dt.date.fromisoformat(days[-1])
-    start = dt.datetime.combine(first - dt.timedelta(days=1), dt.time(18, 0), tzinfo=tz)
+    start = dt.datetime.combine(first - dt.timedelta(days=1), dt.time(9, 0), tzinfo=tz)
     end = dt.datetime.combine(last, dt.time(23, 0), tzinfo=tz)
     return start <= local <= end, local
 

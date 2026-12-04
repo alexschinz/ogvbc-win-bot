@@ -48,7 +48,7 @@ python3 -m unittest discover -s tests -v
 4. Under Actions, Tweet OGVBC wins, choose Run workflow with dry_run = true and check the log.
 5. When you're ready, set `LIVE_ENABLED` to `true`. From then on the scheduled runs post.
 
-GitHub's own schedule is unreliable on small repos (during The Reckoning it fired only a few times a day), so it is just a starter. Once any run starts inside the tournament window, from 6 PM the evening before day 1 through 11 PM on the last day, that run checks results every 15 minutes by itself and hands off to a fresh run before GitHub's 6-hour job limit. Outside the window a run checks once and exits. This only costs nothing because the repo is public (public repos get unlimited Actions minutes). Secrets stay private either way.
+GitHub's own schedule is unreliable on small repos (during The Reckoning it fired only a few times a day), so it is just a starter. Once any run starts inside the tournament window, from 9 AM the day before day 1 through 11 PM on the last day, that run checks results every 15 minutes by itself and hands off to a fresh run before GitHub's 6-hour job limit. Outside the window a run checks once and exits. This only costs nothing because the repo is public (public repos get unlimited Actions minutes). Secrets stay private either way.
 
 ## Advanced Event Systems (AES) tournaments
 

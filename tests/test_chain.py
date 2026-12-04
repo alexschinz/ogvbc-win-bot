@@ -13,9 +13,9 @@ def at(y, m, d, h, mi=0):
 
 
 class ChainWindow(unittest.TestCase):
-    def test_opens_6pm_night_before(self):
-        self.assertFalse(run.chain_window(EVENT, at(2026, 12, 10, 17, 59))[0])
-        self.assertTrue(run.chain_window(EVENT, at(2026, 12, 10, 18, 0))[0])
+    def test_opens_9am_day_before(self):
+        self.assertFalse(run.chain_window(EVENT, at(2026, 12, 10, 8, 59))[0])
+        self.assertTrue(run.chain_window(EVENT, at(2026, 12, 10, 9, 0))[0])
 
     def test_open_overnight_and_during(self):
         self.assertTrue(run.chain_window(EVENT, at(2026, 12, 12, 3, 0))[0])

@@ -3,7 +3,7 @@ name: Tweet OGVBC wins
 # How this stays running during a tournament:
 # GitHub's own schedule below is unreliable (on small repos it can fire only a few
 # times a day), so it is only a starter. Once any run starts inside the tournament
-# window (6 PM the evening before day 1 through 11 PM on the last day), that run
+# window (9 AM the day before day 1 through 11 PM on the last day), that run
 # checks results every 15 minutes itself and, before GitHub's 6-hour job limit,
 # hands off to a fresh run. Outside the window a run checks once and exits.
 
