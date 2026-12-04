@@ -38,8 +38,9 @@ def short_name(team_name):
     name = team_name or ""
     if name.startswith("OG "):
         return name
-    if name.startswith("Orlando Gold "):
-        return "OG " + name[len("Orlando Gold "):]
+    for prefix in ("Orlando Gold ", "OGVBC "):
+        if name.startswith(prefix):
+            return "OG " + name[len(prefix):]
     return name
 
 

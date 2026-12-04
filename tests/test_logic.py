@@ -38,6 +38,7 @@ class OgDetection(unittest.TestCase):
     def test_short_name(self):
         self.assertEqual(logic.short_name("Orlando Gold 16 Black"), "OG 16 Black")
         self.assertEqual(logic.short_name("OG JAX 18 Black"), "OG JAX 18 Black")
+        self.assertEqual(logic.short_name("OGVBC JAX 18 Black"), "OG JAX 18 Black")
 
 
 class Evaluate(unittest.TestCase):

@@ -79,30 +79,51 @@ jobs:
             fi
           }
 
+          # OTTO_EVENT_ID and AES_EVENT_ID may each list several events, comma-separated,
+          # so back-to-back tournaments can be set up ahead of time.
+          EVENTS=()
+          IFS=',' read -ra _o <<< "${OTTO_EVENT_ID}"
+          for e in "${_o[@]}"; do e="$(echo "$e" | xargs)"; [ -n "$e" ] && EVENTS+=("--otto-event=$e"); done
+          IFS=',' read -ra _a <<< "${AES_EVENT_ID}"
+          for e in "${_a[@]}"; do e="$(echo "$e" | xargs)"; [ -n "$e" ] && EVENTS+=("--aes-event=$e"); done
+          bot() { OTTO_EVENT_ID= AES_EVENT_ID= python run.py "$@"; }
+
           if [ "${{ github.event.inputs.check_account }}" = "true" ]; then
             python run.py --whoami
             exit $?
           fi
 
+          if [ "${#EVENTS[@]}" -eq 0 ]; then
+            echo "No event set. Add OTTO_EVENT_ID or AES_EVENT_ID as a repo variable."
+            exit 0
+          fi
+
           if [ "${{ github.event.inputs.test_handoff }}" = "true" ]; then
-            python run.py
+            for ev in "${EVENTS[@]}"; do bot "$ev" || true; done
             echo "Handoff test: starting one more dry run."
             gh workflow run tweet-wins.yml --ref "${GITHUB_REF_NAME}" -f dry_run=true
             exit 0
           fi
 
           if [ "$DRY_RUN" != "0" ]; then
-            python run.py
-            exit $?
+            rc=0
+            for ev in "${EVENTS[@]}"; do bot "$ev" || rc=1; done
+            exit $rc
           fi
 
           deadline=$((SECONDS + 19800))   # 5.5 hours, under GitHub's 6-hour job limit
           while true; do
             sync_state
-            python run.py --live || echo "Run reported errors; continuing."
-            save_state
-            if ! python run.py --chain-status; then
-              echo "Outside the tournament window; stopping."
+            for ev in "${EVENTS[@]}"; do
+              bot "$ev" --live || echo "Run for $ev reported errors; continuing."
+              save_state
+            done
+            open_now=no
+            for ev in "${EVENTS[@]}"; do
+              if bot "$ev" --chain-status; then open_now=yes; fi
+            done
+            if [ "$open_now" != "yes" ]; then
+              echo "Outside every tournament window; stopping."
               exit 0
             fi
             if [ "$SECONDS" -ge "$deadline" ]; then
