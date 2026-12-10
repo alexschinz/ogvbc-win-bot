@@ -86,8 +86,9 @@ def evaluate(match, og_ids):
     if winner != og_id or og_sets <= opp_sets:
         return "skip", "inconsistent", {"og_sets": og_sets, "opp_sets": opp_sets}
     details = {
-        "og_name": short_name(match["team_a_name"] if og_is_a else match["team_b_name"]),
-        "opp_name": match["team_b_name"] if og_is_a else match["team_a_name"],
+        # Collapse stray spaces from the results sites ("JJVA  Boys 18 Teal").
+        "og_name": " ".join(short_name(match["team_a_name"] if og_is_a else match["team_b_name"]).split()),
+        "opp_name": " ".join((match["team_b_name"] if og_is_a else match["team_a_name"]).split()),
         "scores": ["%d-%d" % s for s in oriented],
         "og_sets": og_sets,
         "opp_sets": opp_sets,

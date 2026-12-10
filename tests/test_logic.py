@@ -56,6 +56,10 @@ class Evaluate(unittest.TestCase):
         self.assertEqual(det["scores"], ["25-17", "25-22"])
         self.assertEqual(det["opp_name"], "Some Club 16")
 
+    def test_extra_spaces_in_names_collapsed(self):
+        d, r, det = logic.evaluate(match(b_name="JJVA  Boys 18 Teal "), OG_IDS)
+        self.assertEqual(det["opp_name"], "JJVA Boys 18 Teal")
+
     def test_not_og(self):
         self.assertEqual(logic.evaluate(match(a="7", b="8", winner="7"), OG_IDS)[1], "not_og")
 
